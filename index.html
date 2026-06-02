@@ -99,10 +99,52 @@
       color: #111827;
     }
 
-    .hint {
+.hint {
       margin-top: 10px;
       font-size: 13px;
       opacity: .7;
+    }
+
+    /* Event Details Section */
+    .event-details {
+      margin: 20px 0;
+      padding: 16px 20px;
+      background: linear-gradient(135deg, rgba(255, 59, 122, 0.08), rgba(255, 77, 125, 0.12));
+      border-radius: 16px;
+      border: 1px solid rgba(255, 59, 122, 0.2);
+    }
+
+    .event-icon {
+      width: 40px;
+      height: 40px;
+      margin: 0 auto 10px;
+      color: var(--yes);
+    }
+
+    .event-icon svg {
+      width: 100%;
+      height: 100%;
+    }
+
+    .event-date {
+      font-size: 16px;
+      font-weight: 600;
+      color: #374151;
+      margin: 0 0 4px;
+    }
+
+    .event-time {
+      font-size: 28px;
+      font-weight: 800;
+      color: var(--yes);
+      margin: 0 0 4px;
+    }
+
+    .event-location {
+      font-size: 14px;
+      color: #6b7280;
+      margin: 0;
+      font-style: italic;
     }
 
     .result {
@@ -122,15 +164,74 @@
       display: block;
     }
 
-    @keyframes pop {
+@keyframes pop {
       from { transform: scale(.96); opacity: 0; }
       to { transform: scale(1); opacity: 1; }
+    }
+
+    /* Music Toggle Button */
+    .music-toggle {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background: var(--card);
+      border: 2px solid rgba(255, 59, 122, 0.3);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 12px rgba(0,0,0,.1);
+      z-index: 1000;
+      transition: transform 0.2s ease, background 0.2s ease;
+    }
+
+    .music-toggle:hover {
+      transform: scale(1.1);
+      background: rgba(255, 59, 122, 0.1);
+    }
+
+    .music-toggle svg {
+      width: 24px;
+      height: 24px;
+      color: var(--yes);
+    }
+
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.05); }
+    }
+
+    .music-toggle.playing {
+      animation: pulse 1.5s ease-in-out infinite;
     }
   </style>
 </head>
 
 <body>
   <canvas id="confettiCanvas"></canvas>
+
+  <!-- Background Music - Classical Romantic (Canon in D style) -->
+  <audio id="bgMusic" loop preload="auto">
+    <source src="https://cdn.pixabay.com/audio/2022/02/15/audio_2f4d7de623.mp3" type="audio/mpeg">
+  </audio>
+
+  <!-- Music Toggle Button -->
+  <button id="musicToggle" class="music-toggle" aria-label="Toggle music">
+    <svg id="musicOnIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <path d="M9 18V5l12-2v13"/>
+      <circle cx="6" cy="18" r="3"/>
+      <circle cx="18" cy="16" r="3"/>
+    </svg>
+    <svg id="musicOffIcon" style="display:none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <path d="M9 18V5l12-2v13"/>
+      <circle cx="6" cy="18" r="3"/>
+      <circle cx="18" cy="16" r="3"/>
+      <line x1="1" y1="1" x2="23" y2="23" stroke-width="2.5"/>
+    </svg>
+  </button>
 
   <main class="card">
     <!-- ANIMAL WITH HEART -->
@@ -171,7 +272,20 @@
             fill="#ff7aa2"/>
     </svg>
 
-    <h1>chloe will you be my valentine?</h1>
+<h1>chloe will you be my valentine?</h1>
+
+    <!-- Event Details Section -->
+    <section class="event-details">
+      <div class="event-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="10"/>
+          <polyline points="12 6 12 12 16 14"/>
+        </svg>
+      </div>
+      <p class="event-date">February 14th, 2025</p>
+      <p class="event-time">7:00 PM</p>
+      <p class="event-location">Our Special Place</p>
+    </section>
 
     <section class="button-zone" id="zone">
       <button id="yesBtn">Yes</button>
@@ -289,7 +403,7 @@
 
     noBtn.addEventListener("click", e => e.preventDefault());
 
-    /* ---------- YES CLICK ---------- */
+/* ---------- YES CLICK ---------- */
     yesBtn.addEventListener("click", () => {
       zone.style.display = "none";
       hint.style.display = "none";     // HIDE THE HINT
@@ -297,6 +411,50 @@
       resizeConfettiCanvas();
       fullScreenConfetti();
     });
+
+    /* ---------- BACKGROUND MUSIC CONTROL ---------- */
+    const bgMusic = document.getElementById("bgMusic");
+    const musicToggle = document.getElementById("musicToggle");
+    const musicOnIcon = document.getElementById("musicOnIcon");
+    const musicOffIcon = document.getElementById("musicOffIcon");
+
+    let isMusicPlaying = false;
+
+    function toggleMusic() {
+      if (isMusicPlaying) {
+        bgMusic.pause();
+        musicOnIcon.style.display = "none";
+        musicOffIcon.style.display = "block";
+        musicToggle.classList.remove("playing");
+      } else {
+        bgMusic.volume = 0.4;
+        bgMusic.play().catch(() => {});
+        musicOnIcon.style.display = "block";
+        musicOffIcon.style.display = "none";
+        musicToggle.classList.add("playing");
+      }
+      isMusicPlaying = !isMusicPlaying;
+    }
+
+    musicToggle.addEventListener("click", toggleMusic);
+
+    // Auto-play music on first user interaction (due to browser autoplay policies)
+    let hasInteracted = false;
+    function startMusicOnInteraction() {
+      if (!hasInteracted) {
+        hasInteracted = true;
+        bgMusic.volume = 0.4;
+        bgMusic.play().then(() => {
+          isMusicPlaying = true;
+          musicOnIcon.style.display = "block";
+          musicOffIcon.style.display = "none";
+          musicToggle.classList.add("playing");
+        }).catch(() => {});
+      }
+    }
+
+    document.addEventListener("click", startMusicOnInteraction, { once: true });
+    document.addEventListener("touchstart", startMusicOnInteraction, { once: true });
   </script>
 </body>
 </html>
